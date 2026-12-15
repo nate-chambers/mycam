@@ -1,0 +1,5 @@
+version: 1
+bundleID: com.example.MyCamUSB
+product: MyCamUSB
+infoPath: Info.plist
+iconPath: Icon.png

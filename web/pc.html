@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f3f3f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="/icon.png">
+  <link rel="apple-touch-icon" href="/icon.png">
+
+  <link rel="stylesheet" href="/app.css">
+  <title>MyCam · Monitor</title>
+  <script type="module" src="/pc.js"></script>
+</head>
+<body class="pc">
+  <header>
+    <div class="brand"><img src="/icon.png" width="34" height="34" alt="">MyCam</div>
+    <div class="line">
+      <span id="connection" class="status" role="status">Connecting…</span>
+      <select id="transport" aria-label="iPhone connection" hidden>
+        <option value="wifi">Wi-Fi</option>
+        <option value="usb">USB</option>
+      </select>
+      <button id="quit" data-icon="power">Quit</button>
+    </div>
+  </header>
+  <div id="monitor">
+  <main id="stage">
+    <canvas id="preview" width="1920" height="1080" hidden></canvas>
+    <div id="target"></div>
+    <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div id="intro">
+      <img id="qr" width="202" height="202" alt="Scan to open MyCam on your iPhone" hidden>
+      <div id="instructions">
+        <h1 id="title">Connect your iPhone</h1>
+        <p id="hint">Connecting to MyCam on this PC…</p>
+        <button id="copy" data-icon="copy" title="Copy iPhone address" hidden><span id="address"></span></button>
+      </div>
+    </div>
+    <div id="hud" hidden>
+      <span class="readout"><b>Live</b><span id="size"></span><span id="fps"></span></span>
+      <div class="line">
+        <a class="icon" id="save" data-icon="camera" title="Save full-resolution frame" aria-label="Save full-resolution frame" href="/frame.jpg" download="MyCam.jpg"></a>
+        <button class="icon" id="full" data-icon="expand" aria-label="Toggle full screen" title="Full screen"></button>
+      </div>
+    </div>
+    <div class="aim" id="aim" data-icon="focus" hidden><span id="focusMode"></span></div>
+    <select id="zoom" aria-label="Camera zoom" title="Camera zoom" hidden></select>
+  </main>
+    <div id="adjustments" aria-label="Image adjustments" role="group" hidden>
+      <label>Exposure <output for="exposure" id="exposureValue"></output>
+        <input type="range" id="exposure" min="-2" max="2" step="0.1" value="0" aria-label="Exposure in EV">
+      </label>
+      <label>Brightness <output for="brightness" id="brightnessValue"></output>
+        <input type="range" id="brightness" min="-50" max="50" value="0" aria-label="Brightness">
+      </label>
+      <label>Contrast <output for="contrast" id="contrastValue"></output>
+        <input type="range" id="contrast" min="-50" max="50" value="0" aria-label="Contrast">
+      </label>
+      <div id="focusControl" role="group" aria-label="Lens focus" hidden>
+        <div>Focus
+          <button id="autoFocus" aria-pressed="false" title="Resume continuous autofocus">Auto</button>
+        </div>
+        <div id="manualFocus" title="Move and lock the lens. Use the arrow keys for fine adjustments.">
+          Near
+          <input type="range" id="lensPosition" min="0" max="1" step="0.001" aria-label="Manual focus, near to far">
+          Far
+        </div>
+      </div>
+      <button id="resetImage" data-icon="reset" title="Reset exposure, brightness and contrast">Reset</button>
+    </div>
+  </div>
+  <div id="remote" class="line" hidden>
+    <div class="line">
+      <select id="lens" aria-label="Camera lens" hidden></select>
+      <div id="lenses" class="choices" role="group" aria-label="Camera lens" hidden></div>
+      <select id="quality" aria-label="Video resolution">
+        <option value="1080">1080p</option>
+        <option value="1440">1440p</option>
+        <option value="2160">4K (2160p)</option>
+      </select>
+      <div id="rate" class="choices" role="group" aria-label="Frame rate" hidden>
+        <button data-fps="30" aria-pressed="false">30 fps</button>
+        <button data-fps="60" aria-pressed="false">60 fps</button>
+      </div>
+      <button id="flip" data-icon="flip">Flip</button>
+    </div>
+    <div class="line">
+      <button id="black" data-icon="screen"><span id="blackText">Black screen</span></button>
+      <button id="stop" data-icon="stop">Stop</button>
+    </div>
+  </div>
+  <footer>
+    <div class="line">
+      <button id="webcam" class="toggle" role="switch" aria-label="OBS Virtual Camera" aria-checked="true"><span></span></button>
+      <div><strong>OBS Virtual Camera</strong><p id="output" role="status">Select this camera in your video app.</p></div>
+    </div>
+    <span class="network" id="network" data-icon="wifi" hidden>Private via Tailscale</span>
+    <span class="network" id="wired" data-icon="phone" hidden>Direct USB</span>
+  </footer>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

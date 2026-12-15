@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121314">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="/icon.png">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/app.css">
+  <title>MyCam</title>
+  <script type="module" src="/phone.js"></script>
+</head>
+<body class="phone">
+  <header>
+    <div class="brand"><img src="/icon.png" width="34" height="34" alt="">MyCam</div>
+    <span id="connection" class="status" role="status">Connecting…</span>
+  </header>
+  <main id="stage">
+    <video id="preview" playsinline autoplay muted></video>
+    <div id="target"></div>
+    <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div id="welcome">
+      <h1>iPhone camera</h1>
+      <p id="hint">Stream video to your PC over Wi-Fi.</p>
+      <button id="start" data-icon="video" disabled>Start camera</button>
+      <p id="install">In Safari, choose Share → Add to Home Screen to keep MyCam handy.</p>
+    </div>
+    <div id="hud" hidden>
+      <span class="readout"><b id="delivery">Sending…</b><span id="size"></span></span>
+      <span id="wake"></span>
+    </div>
+    <div class="aim" id="aim" data-icon="focus" hidden><span id="focusMode"></span></div>
+    <select id="zoom" aria-label="Camera zoom" title="Camera zoom" hidden></select>
+  </main>
+  <footer>
+    <div class="line" id="settings">
+      <span id="side">Back camera</span>
+      <select id="lens" aria-label="Camera lens" hidden></select>
+      <select id="quality" aria-label="Video resolution">
+        <option value="1080">1080p</option>
+        <option value="1440">1440p</option>
+        <option value="2160">4K (2160p)</option>
+      </select>
+    </div>
+    <div class="line" id="actions">
+      <button id="flip" data-icon="flip">Flip</button>
+      <button id="stop" data-icon="stop" disabled>Stop</button>
+      <button id="black" data-icon="screen" disabled>Black screen</button>
+    </div>
+  </footer>
+  <button id="curtain" aria-label="Show camera controls" hidden><span>Tap to wake</span></button>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

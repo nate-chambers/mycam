@@ -1,0 +1,10 @@
+{
+  "id": "/",
+  "start_url": "/",
+  "name": "MyCam",
+  "short_name": "MyCam",
+  "display": "standalone",
+  "theme_color": "#121314",
+  "background_color": "#121314",
+  "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]
+}
