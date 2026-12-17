@@ -29,7 +29,11 @@ class Install(unittest.TestCase):
         self.assertTrue((mac / "Assets.xcassets/AppIcon.appiconset/AppIcon.png").is_file())
         for folder in mac, wsl:
             self.assertIn(self.key.hex(), (folder / SOURCES / "Pairing.swift").read_text())
-            self.assertTrue(plistlib.loads((folder / "Info.plist").read_bytes())["NSCameraUsageDescription"])
+            info = plistlib.loads((folder / "Info.plist").read_bytes())
+            for permission in ("Camera", "Microphone", "PhotoLibraryAdd"):
+                self.assertTrue(info["NS" + permission + "UsageDescription"])
+            self.assertNotIn("NSPhotoLibraryUsageDescription", info)
+            self.assertTrue((folder / SOURCES / "LocalCapture.swift").is_file())
             for swift in (folder / SOURCES).glob("*.swift"):
                 self.assertIn(swift.name + " in Sources", project)
 

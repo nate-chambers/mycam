@@ -10,6 +10,10 @@ The phone sends H.264 for most presets. At 4K60 it can use HEVC, with H.264 as a
 
 `Start MyCam USB.cmd` skips Tailscale. Switching from Wi-Fi to USB shuts down MyCam's Serve process. Neither path changes Windows routing or the phone's hotspot settings.
 
+## On iPhone
+
+The native app closes the USB listener on the **On iPhone** page. [Camera.swift](../ios/Sources/MyCamUSB/Camera.swift) shares its physical lens selection, focus, exposure and zoom between modes. [LocalCapture.swift](../ios/Sources/MyCamUSB/LocalCapture.swift) uses the still-photo output for photos. For video, it writes the same adjusted frames used for preview and optional microphone samples to a temporary movie. The app requests add-only Photos access before capture and removes the temporary movie after a successful save or explicit discard.
+
 ## Wi-Fi
 
 [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) forwards HTTPS and WebSocket requests to the loopback server. [network.py](../network.py) checks the forwarded host and the paired phone's Tailscale IP addresses, rejects Funnel requests and periodically checks the direct endpoint against the Windows Wi-Fi subnet. It doesn't compare network names. If the direct path disappears, MyCam disconnects the phone.
@@ -45,6 +49,8 @@ From PowerShell in the repository, run the Windows tests with the same interpret
 ```
 
 The unit tests use synthetic frames and temporary pairing data. The [GitHub checks](../.github/workflows/check.yml) also build the generated Xcode project without signing. A physical iPhone is still needed to test camera permissions, lens changes and USB streaming.
+
+For a local capture check, unplug the iPhone and try each available lens in both **Photo** and **Video**. Compare a neutral shot with one taken after adjusting exposure, brightness and contrast. Verify tap focus, manual focus and **Auto** on supported lenses. Play back portrait and landscape clips with the mic on and off. Check that leaving the app during recording saves one clip, that plugging in the cable keeps the PC idle, and that **Stream to PC** can then reconnect and stream.
 
 For the browser checks, install Chrome and Playwright. These commands use a separate test environment and a loopback fixture on port 19443.
 

@@ -12,6 +12,7 @@
 		C0FFEE000000000000000017 /* Encoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00000000000000000D /* Encoder.swift */; };
 		C0FFEE000000000000000018 /* ImageAdjustments.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00000000000000000E /* ImageAdjustments.swift */; };
 		C0FFEE000000000000000019 /* Pairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00000000000000000F /* Pairing.swift */; };
+		C0FFEE00000000000000001B /* LocalCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000013 /* LocalCapture.swift */; };
 		C0FFEE00000000000000001A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000010 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -22,6 +23,7 @@
 		C0FFEE00000000000000000D /* Encoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Encoder.swift; sourceTree = "<group>"; };
 		C0FFEE00000000000000000E /* ImageAdjustments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageAdjustments.swift; sourceTree = "<group>"; };
 		C0FFEE00000000000000000F /* Pairing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pairing.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000013 /* LocalCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCapture.swift; sourceTree = "<group>"; };
 		C0FFEE000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C0FFEE000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C0FFEE000000000000000012 /* MyCamUSB.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyCamUSB.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -46,6 +48,7 @@
 				C0FFEE00000000000000000C /* Cable.swift */,
 				C0FFEE00000000000000000D /* Encoder.swift */,
 				C0FFEE00000000000000000E /* ImageAdjustments.swift */,
+				C0FFEE000000000000000013 /* LocalCapture.swift */,
 				C0FFEE00000000000000000F /* Pairing.swift */,
 			);
 			name = MyCamUSB;
@@ -108,6 +111,7 @@
 				C0FFEE000000000000000016 /* Cable.swift in Sources */,
 				C0FFEE000000000000000017 /* Encoder.swift in Sources */,
 				C0FFEE000000000000000018 /* ImageAdjustments.swift in Sources */,
+				C0FFEE00000000000000001B /* LocalCapture.swift in Sources */,
 				C0FFEE000000000000000019 /* Pairing.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

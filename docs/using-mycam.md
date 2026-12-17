@@ -2,6 +2,17 @@
 
 Once the PC shows **Live**, try the rear 1× lens at 1440p and 60 fps over USB. Use 30 fps for less power draw or in dim rooms. The phone remembers your USB resolution and frame rate.
 
+## Take photos and record on iPhone
+
+1. Open **MyCam USB** and select **On iPhone**. If you're streaming, tap **Stop** first. This page closes the USB connection and works with the phone unplugged.
+2. Choose **0.5×** for ultra wide, **1×** for the normal rear camera, **Tele** for telephoto or **Front** for selfies. Only available cameras appear. Tap the preview to lock focus, or open **Controls** for manual focus, **Auto**, exposure, brightness and contrast. Focus options depend on the lens.
+3. For a still, choose **Photo** and tap the white shutter. For a clip, choose **Video**, check the microphone and tap the resolution and frame rate to change them. Tap the red button to start and the square to stop. You can still adjust the image and zoom while recording. Pick a new lens or video format between clips.
+4. Allow MyCam to add items to Photos when prompted. Look for **Saved to Photos**, then open the iPhone Photos app. If a save fails, keep MyCam open and tap **Try again** to retry with the same capture.
+
+Video mode asks for microphone access for sound. Tap the mic to record silently, or leave access off in Settings. Select the orientation before starting a clip and keep the app in the foreground. Leaving the app ends the recording and starts saving it. Returning opens the preview without starting another recording.
+
+Choose **Stream to PC** to reconnect. If the controls fill the landscape panel, tap **Hide** first. USB and local video share the last selected resolution and frame rate.
+
 ## Set up the shot
 
 - Click a detail in the PC preview or tap it on the iPhone to focus once and lock the distance. Choose **Auto** to resume continuous autofocus at the center. MyCam USB disables face priority.
@@ -26,7 +37,7 @@ Leave the iPhone unlocked with MyCam in the foreground. [iOS can pause the camer
 
 **Black** on the phone or **Black screen** on the PC hides the phone's preview and controls. The camera keeps running. Tap the black screen or choose **Show screen** on the PC to bring the picture back.
 
-**Save frame** downloads one JPEG at the received resolution. MyCam makes no automatic recordings and never requests microphone access. Check your call app separately for recording and microphone settings.
+**Save frame** downloads one JPEG at the received resolution. Streaming sends video only and never requests microphone access. Check your call app separately for recording and microphone settings.
 
 ## The PC is waiting for the iPhone
 

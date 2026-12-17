@@ -2,6 +2,8 @@
 
 MyCam turns your iPhone into a Windows webcam. You can see the shot on your PC and click the preview to lock focus over USB. In your call app, choose **OBS Virtual Camera** and keep your usual microphone. MyCam only sends video.
 
+The installed **MyCam USB** app also has an [**On iPhone** camera](docs/using-mycam.md#take-photos-and-record-on-iphone). Take photos or record video with optional sound straight to Photos. Once installed, the camera works without a cable or a running PC.
+
 ## Which setup should I use?
 
 | What you have | Installation guide | Camera options |
@@ -26,7 +28,7 @@ Continue with [Xcode](docs/xcode.md), [Windows and xtool](docs/windows-usb.md) o
 ## Start a call
 
 1. For USB, open `Start MyCam USB.cmd` and launch **MyCam USB** on the connected iPhone. For Wi-Fi, open `Start MyCam.cmd` and use the Safari link or Home Screen icon.
-2. Tap **Start camera** and allow camera access. Leave the app open and the iPhone unlocked. **Live** means the PC has decoded a frame.
+2. For USB, select **Stream to PC**. Tap **Start camera** and allow camera access. Leave the app open and the iPhone unlocked. **Live** means the PC has decoded a frame.
 3. In the [PC monitor](http://127.0.0.1:9443/), make sure **OBS Virtual Camera** is on. Select that camera in your call or recording app.
 
 Start with the rear 1× lens. If the room is dim or the phone gets hot, try 1080p at 30 fps.

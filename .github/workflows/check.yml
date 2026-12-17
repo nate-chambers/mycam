@@ -24,6 +24,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Check local capture with synthetic media
+        run: |
+          swiftc -parse-as-library -o "$RUNNER_TEMP/local-capture" \
+            ios/Sources/MyCamUSB/{LocalCapture,ImageAdjustments}.swift tests/local_capture.swift
+          "$RUNNER_TEMP/local-capture"
       - name: Build the Xcode export with a temporary pairing key
         run: |
           build=$(mktemp -d)

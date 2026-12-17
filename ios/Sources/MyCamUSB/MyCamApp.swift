@@ -12,7 +12,7 @@ private final class Surface: UIView {
     override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
     var preview: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
     var camera: Camera?
-    var portrait = true
+    var imageSize = CGSize.zero
     var point: CGPoint?
     private let reticle = UIView()
 
@@ -32,8 +32,8 @@ private final class Surface: UIView {
     required init?(coder: NSCoder) { fatalError() }
 
     private var imageRect: CGRect {
-        let size = portrait ? CGSize(width: 9, height: 16) : CGSize(width: 16, height: 9)
-        return AVMakeRect(aspectRatio: size, insideRect: bounds)
+        guard imageSize != .zero else { return .zero }
+        return AVMakeRect(aspectRatio: imageSize, insideRect: bounds)
     }
 
     @objc private func tap(_ gesture: UITapGestureRecognizer) {
@@ -55,7 +55,7 @@ private final class Surface: UIView {
 
 private struct Preview: UIViewRepresentable {
     let camera: Camera
-    let angle: CGFloat
+    let size: CGSize
     let point: CGPoint?
 
     func makeUIView(context: Context) -> Surface {
@@ -66,7 +66,7 @@ private struct Preview: UIViewRepresentable {
     }
 
     func updateUIView(_ view: Surface, context: Context) {
-        view.portrait = angle == 90
+        view.imageSize = size
         view.point = point
         view.setNeedsLayout()
     }
@@ -74,10 +74,13 @@ private struct Preview: UIViewRepresentable {
 
 private struct Monitor: View {
     @StateObject var camera = Camera()
+    @State private var showAdjustments = false
     @Environment(\.scenePhase) var phase
     @Environment(\.verticalSizeClass) var vertical
     private let orange = Color(red: 1, green: 0.50, blue: 0.28)
     private var model: Display { camera.display }
+    private var local: Bool { model.mode != .usb }
+    private var compact: Bool { vertical == .compact }
 
     private func orientation() {
         guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
@@ -87,17 +90,17 @@ private struct Monitor: View {
     var body: some View {
         ZStack {
             Color(white: 0.075).ignoresSafeArea()
-            if vertical == .compact {
+            if compact {
                 HStack(spacing: 0) {
                     viewfinder
                     VStack(spacing: 4) {
-                        if !model.running { header }
+                        if !local || !showAdjustments || !model.running { header }
                         controls
                     }.frame(width: 282)
                 }
             } else {
                 VStack(spacing: 0) {
-                    if !model.running { header }
+                    header
                     viewfinder
                     controls
                 }
@@ -118,25 +121,66 @@ private struct Monitor: View {
             if next == .background { camera.foreground(false) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in orientation() }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.wasInterruptedNotification,
+                                                         object: camera.session)) { _ in camera.interrupted() }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.runtimeErrorNotification,
+                                                         object: camera.session)) { _ in camera.interrupted() }
         .onChange(of: vertical) { _, _ in orientation() }
+        .alert("Couldn’t save to Photos", isPresented: Binding(get: { model.capture == .unsaved }, set: { _ in })) {
+            Button("Try again") { camera.resolveSave(retry: true) }
+            Button("Discard", role: .destructive) { camera.resolveSave(retry: false) }
+        } message: { Text(model.feedback) }
     }
 
+    @ViewBuilder
     private var header: some View {
-        ViewThatFits {
-            HStack {
-                Label("MyCam", systemImage: "viewfinder.circle.fill").font(.title3.bold()).foregroundStyle(orange)
-                Spacer()
-                Text(model.status).font(.subheadline).lineLimit(1).fixedSize()
+        if !local && !model.running {
+            ViewThatFits {
+                HStack {
+                    Label("MyCam", systemImage: "viewfinder.circle.fill").font(.title3.bold()).foregroundStyle(orange)
+                    Spacer()
+                    Text(model.status).font(.subheadline).lineLimit(1).fixedSize()
+                }
+                Label(model.status, systemImage: "cable.connector").font(.subheadline)
+            }.padding(.horizontal).padding(.top, 10)
+        }
+        if local || !model.running {
+            Picker("Camera destination", selection: Binding(get: { local }, set: { onPhone in
+                showAdjustments = false
+                camera.select(onPhone ? .photo : .usb)
+            })) {
+                Text("Stream to PC").tag(false)
+                Text("On iPhone").tag(true)
             }
-            Label(model.status, systemImage: "cable.connector").font(.subheadline)
-        }.padding()
+            .pickerStyle(.segmented).disabled(model.capture != .idle)
+            .padding(.horizontal, 14).padding(.vertical, 8)
+        }
     }
 
     private var viewfinder: some View {
         ZStack {
             Color.black
-            Preview(camera: camera, angle: model.angle, point: model.target)
-            if !model.running {
+            if model.running {
+                GeometryReader { proxy in
+                    let size = proxy.size
+                    let swap = abs(model.previewRotation) == 90
+                    Preview(camera: camera, size: model.previewSize, point: model.target)
+                        .frame(width: swap ? size.height : size.width, height: swap ? size.width : size.height)
+                        .rotationEffect(.degrees(model.previewRotation))
+                        .position(x: size.width / 2, y: size.height / 2)
+                }
+            }
+            if local && !model.running {
+                VStack(spacing: 16) {
+                    if model.message.isEmpty {
+                        ProgressView("Opening camera…")
+                    } else {
+                        Text(model.message).multilineTextAlignment(.center)
+                        Button("Try again") { camera.start() }.buttonStyle(.bordered)
+                    }
+                    if !model.feedback.isEmpty { Text(model.feedback).font(.footnote) }
+                }.padding()
+            } else if !model.running {
                 VStack(spacing: 16) {
                     Image(systemName: "cable.connector").font(.system(size: 38)).foregroundStyle(orange)
                     Text(model.connected ? "Ready to stream" : "Connect by USB")
@@ -153,13 +197,17 @@ private struct Monitor: View {
                 }.frame(maxWidth: 300).padding()
             } else {
                 VStack {
-                    HStack {
-                        Text(model.live ? "Live" : "Sending…").foregroundStyle(orange)
-                        Text(model.size).monospacedDigit()
-                        if model.delivered > 0 {
-                            Text("\(model.delivered) fps on PC").monospacedDigit()
-                        }
-                    }.font(.subheadline.bold()).padding(10).background(.black.opacity(0.7), in: Capsule())
+                    if local {
+                        localStatus
+                    } else {
+                        HStack {
+                            Text(model.live ? "Live" : "Sending…").foregroundStyle(orange)
+                            Text(model.size).monospacedDigit()
+                            if model.delivered > 0 {
+                                Text("\(model.delivered) fps on PC").monospacedDigit()
+                            }
+                        }.font(.subheadline.bold()).padding(10).background(.black.opacity(0.7), in: Capsule())
+                    }
                     Spacer()
                     HStack {
                         Text(focusStatus).font(.footnote).lineLimit(1).minimumScaleFactor(0.8)
@@ -177,6 +225,49 @@ private struct Monitor: View {
                     }
                 }.padding(12)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var localStatus: some View {
+        if model.mode == .video {
+            HStack {
+                Button { camera.toggleSound() } label: {
+                    Label(model.sound ? "On" : "Off", systemImage: model.sound ? "mic.fill" : "mic.slash.fill")
+                        .frame(minWidth: 72, minHeight: 44)
+                }
+                .accessibilityLabel(model.sound ? "Mute microphone" : "Enable microphone")
+                .foregroundStyle(model.sound ? .white : orange)
+                .background(.black.opacity(0.75), in: Capsule())
+                .disabled(model.capture != .idle)
+                Spacer()
+                if case .recording(let start) = model.capture {
+                    Text(start, style: .timer).monospacedDigit().fixedSize()
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(.red, in: RoundedRectangle(cornerRadius: 6))
+                        .accessibilityLabel("Recording time")
+                    Spacer()
+                }
+                Menu {
+                    resolutionPicker
+                    ratePicker
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(model.outputQuality == "2160" ? "4K" : model.outputQuality + "p")
+                        Text("\(model.rate) fps")
+                        if !model.capture.recording { Image(systemName: "chevron.down") }
+                    }.padding(.horizontal, 12).frame(minHeight: 44)
+                }
+                .accessibilityLabel("Video resolution and frame rate")
+                .foregroundStyle(.white).background(.black.opacity(0.75), in: Capsule())
+                .disabled(model.capture != .idle)
+            }.font(.footnote.bold()).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        if model.capture == .saving || !model.feedback.isEmpty {
+            Text(model.capture == .saving ? "Saving…" : model.feedback)
+                .font(.subheadline.weight(.medium)).multilineTextAlignment(.center)
+                .padding(10).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 8))
+                .allowsHitTesting(false)
         }
     }
 
@@ -214,54 +305,140 @@ private struct Monitor: View {
         }.font(.footnote.weight(.medium)).frame(minHeight: vertical == .compact ? 34 : 38)
     }
 
-    private var controls: some View {
-        let compact = vertical == .compact
-        return VStack(spacing: compact ? 5 : 9) {
-            if model.running {
-                HStack(spacing: 6) {
-                    ForEach(model.lenses.filter { $0.front == model.lenses.first(where: { $0.id == model.lens })?.front }) { lens in
-                        Button { camera.action("lens", lens.id) } label: {
-                            Text(lens.shortName).font(.subheadline.bold())
-                                .frame(minWidth: 42, minHeight: 34)
-                                .foregroundStyle(model.lens == lens.id ? .black : .white)
-                                .background(model.lens == lens.id ? orange : Color.white.opacity(0.1), in: Capsule())
-                        }.accessibilityLabel(lens.name)
+    private var lenses: some View {
+        let front = model.lenses.first(where: { $0.id == model.lens })?.front
+        let order = ["0.5×", "1×", "Tele", "Front"]
+        let options = local ? model.lenses.sorted {
+            (order.firstIndex(of: $0.shortName) ?? 4) < (order.firstIndex(of: $1.shortName) ?? 4)
+        } : model.lenses.filter { $0.front == front }
+        return HStack(spacing: 6) {
+            ForEach(options) { lens in
+                Button { camera.action("lens", lens.id) } label: {
+                    Text(lens.shortName).font(.subheadline.bold())
+                        .frame(minWidth: local ? 56 : 42, minHeight: 34)
+                        .foregroundStyle(model.lens == lens.id ? .black : .white)
+                        .background(model.lens == lens.id ? orange : Color.white.opacity(0.1), in: Capsule())
+                        .frame(minHeight: local ? 44 : 36).contentShape(Rectangle())
+                }
+                .accessibilityLabel(lens.name)
+                .accessibilityAddTraits(model.lens == lens.id ? .isSelected : [])
+                .disabled(model.capture != .idle)
+            }
+            if !local {
+                Spacer(minLength: 0)
+                reset
+            }
+        }
+    }
+
+    private var reset: some View {
+        Button { camera.action("resetImage") } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.counterclockwise")
+                if !compact || local { Text("Reset") }
+            }.font(.subheadline.bold()).frame(minWidth: 32, minHeight: local ? 44 : 36)
+        }.accessibilityLabel("Reset exposure, brightness and contrast")
+    }
+
+    private var adjustments: some View {
+        VStack(spacing: compact ? 1 : 4) {
+            adjust("Exposure", "exposure", model.exposure, model.evMin...model.evMax, step: 0.1)
+                .disabled(model.evMax <= model.evMin)
+            adjust("Brightness", "brightness", model.brightness, -50...50)
+            adjust("Contrast", "contrast", model.contrast, -50...50)
+            if model.manualFocus || (model.autoFocus && model.pointFocus) { focusControl }
+        }
+    }
+
+    private var resolutionPicker: some View {
+        Picker("Resolution", selection: Binding(get: { model.running ? model.outputQuality : model.quality },
+                                              set: { camera.action("quality", $0) })) {
+            Text("1080p").tag("1080")
+            Text("1440p").tag("1440")
+            Text("4K").tag("2160")
+        }
+    }
+
+    private var ratePicker: some View {
+        Picker("Frame rate", selection: Binding(get: { model.running ? model.rate : model.preferredRate },
+                                              set: { camera.action("rate", $0) })) {
+            Text("30 fps").tag(30)
+            Text("60 fps").tag(60)
+        }
+    }
+
+    private var shutter: some View {
+        let video = model.mode == .video
+        let recording = model.capture.recording
+        let busy = model.capture != .idle && !recording
+        return Button { camera.shutter() } label: {
+            ZStack {
+                Circle().strokeBorder(.white, lineWidth: 4).frame(width: 70, height: 70)
+                if busy {
+                    ProgressView()
+                } else {
+                    RoundedRectangle(cornerRadius: recording ? 6 : 29)
+                        .fill(video ? Color.red : .white)
+                        .frame(width: recording ? 28 : 58, height: recording ? 28 : 58)
+                }
+            }.contentShape(Circle())
+        }
+        .disabled(busy || (!recording && model.previewSize == .zero))
+        .accessibilityLabel(recording ? "Stop recording" : video ? "Record video" : "Take photo")
+    }
+
+    private var localControls: some View {
+        VStack(spacing: 2) {
+            lenses
+            if showAdjustments { adjustments }
+            if !compact || !showAdjustments {
+                HStack(spacing: 12) {
+                    ForEach([CameraMode.photo, .video], id: \.self) { mode in
+                        Button { camera.select(mode) } label: {
+                            Text(mode == .photo ? "Photo" : "Video")
+                                .font(.subheadline.bold()).frame(minWidth: 64, minHeight: 44)
+                                .foregroundStyle(mode == model.mode ? orange : .white)
+                        }
+                        .accessibilityAddTraits(mode == model.mode ? .isSelected : [])
                     }
-                    Spacer(minLength: 0)
-                    Button { camera.action("resetImage") } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.counterclockwise")
-                            if !compact { Text("Reset") }
-                        }.font(.subheadline.bold()).frame(minWidth: 32, minHeight: 36)
-                    }.accessibilityLabel("Reset exposure, brightness and contrast")
-                }
-                VStack(spacing: compact ? 1 : 4) {
-                    adjust("Exposure", "exposure", model.exposure, model.evMin...model.evMax, step: 0.1)
-                        .disabled(model.evMax <= model.evMin)
-                    adjust("Brightness", "brightness", model.brightness, -50...50)
-                    adjust("Contrast", "contrast", model.contrast, -50...50)
-                    if model.manualFocus || (model.autoFocus && model.pointFocus) { focusControl }
-                }
+                }.disabled(model.capture != .idle)
             }
-            Picker("Resolution", selection: Binding(get: { model.running ? model.outputQuality : model.quality },
-                                                   set: { camera.action("quality", $0) })) {
-                Text("1080p").tag("1080")
-                Text("1440p").tag("1440")
-                Text("4K").tag("2160")
-            }.pickerStyle(.segmented)
-            Picker("Frame rate", selection: Binding(get: { model.running ? model.rate : model.preferredRate },
-                                                    set: { camera.action("rate", $0) })) {
-                Text("30 fps").tag(30)
-                Text("60 fps").tag(60)
-            }.pickerStyle(.segmented)
-            if model.running {
-                HStack(spacing: 8) {
-                    action("Flip", "camera.rotate", "flip")
-                    action("Stop", "stop.fill", "stop")
-                    action("Black", "moon.fill", "black")
+            HStack {
+                Button { showAdjustments.toggle() } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: "slider.horizontal.3").font(.title3)
+                        Text(showAdjustments ? "Hide" : "Controls").font(.caption.bold())
+                    }.frame(minWidth: 64, minHeight: 48)
                 }
+                .accessibilityLabel(showAdjustments ? "Hide camera controls" : "Show camera controls")
+                .frame(maxWidth: .infinity)
+                shutter
+                reset.frame(maxWidth: .infinity)
             }
-        }.padding(.horizontal, 14).padding(.vertical, compact ? 5 : 10)
+        }.padding(.horizontal, 14).padding(.vertical, compact ? 4 : 8)
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        if local {
+            if model.running { localControls }
+        } else {
+            VStack(spacing: compact ? 5 : 9) {
+                if model.running {
+                    lenses
+                    adjustments
+                }
+                resolutionPicker.pickerStyle(.segmented)
+                ratePicker.pickerStyle(.segmented)
+                if model.running {
+                    HStack(spacing: 8) {
+                        action("Flip", "camera.rotate", "flip")
+                        action("Stop", "stop.fill", "stop")
+                        action("Black", "moon.fill", "black")
+                    }
+                }
+            }.padding(.horizontal, 14).padding(.vertical, compact ? 5 : 10)
+        }
     }
 
     private func adjust(_ label: String, _ key: String, _ value: Double, _ range: ClosedRange<Double>, step: Double = 1) -> some View {
